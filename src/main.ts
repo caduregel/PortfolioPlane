@@ -1,56 +1,163 @@
+import { Application } from "pixi.js";
+import { Grid } from "./components/Grid";
+import { Axes } from "./components/Axes";
+import { Vector } from "./components/Vector";
+import { MatrixEditor } from "./components/MatrixEditor";
+import { VectorEditor } from "./components/VectorEditor";
+import { bgColor } from "./config";
+
 import {
-  CubeGeometry,
-  DirectionalLight,
-  Material3D,
-  Mesh3D,
-  View3D,
-} from "@pixi/3d";
-import { Application, Assets, Sprite } from "pixi.js";
+  IDENTITY,
+  lerpMatrix,
+  transformVector,
+  scaleVector,
+  addVectors,
+  type Matrix,
+  type Vector as WorldVector,
+  lerpVector,
+} from "./math/matrix";
+
+import { easeInOutCubic } from "./math/easing";
 
 const app = new Application();
 
-await app.init({ background: "#1099bb", resizeTo: window, antialias: true });
+await app.init({
+  background: bgColor,
+  resizeTo: window,
+  antialias: true,
+  resolution: window.devicePixelRatio || 1,
+  autoDensity: true,
+});
+
 document.getElementById("pixi-container")!.appendChild(app.canvas);
 
-// A View3D draws a 3D scene. autoResize makes it fill the screen.
-const view = new View3D({
-  autoResize: true,
-  // Soft light from the sky above and the ground below
-  environment: { skyColor: 0xc9d6ff, groundColor: 0x3a2f45 },
-});
+// Scene components
+const grid = new Grid();
+const axes = new Axes();
+const cursorVector = new Vector();
 
-const cube = new Mesh3D({
-  geometry: new CubeGeometry(),
-  material: new Material3D({ baseColor: 0xe72264 }),
-});
+app.stage.addChild(grid, axes, cursorVector);
 
-// A directional light works like the sun: only its direction matters.
-// This one shines down on the cube from the upper left.
-const sun = new DirectionalLight({ intensity: 3 });
+// State
+let currentMatrix: Matrix = { ...IDENTITY };
+let worldVector: WorldVector = { x: 1, y: 1 };
 
-sun.position.set(-3, 5, 2);
-sun.lookAt(cube.position);
+let cancelAnimation: (() => void) | null = null;
 
-view.root.addChild(cube, sun);
-view.camera.position.set(0, 1.6, 3);
-view.camera.lookAt(cube.position);
+// Draw transformed cursor
+function drawCursor() {
+  const { width, height } = app.screen;
+  const displayed = transformVector(currentMatrix, worldVector);
 
-const texture = await Assets.load("assets/bunny.png");
-const bunny = new Sprite(texture);
+  cursorVector.draw(displayed.x, displayed.y, width, height);
+}
 
-bunny.anchor.set(0.5);
+// Draw the scene
+function redraw() {
+  const { width, height } = app.screen;
 
-// Center the bunny, and keep it centered when the window resizes
-bunny.position.set(app.screen.width / 2, app.screen.height / 2);
-app.renderer.on("resize", (width, height) => {
-  bunny.position.set(width / 2, height / 2);
-});
+  grid.draw(width, height, currentMatrix);
+  axes.draw(width, height, currentMatrix);
+  drawCursor();
+}
 
-// The bunny is added after the view, so it draws in front of the cube
-app.stage.addChild(view, bunny);
+// Central vector setter
+function setWorldVector(vector: WorldVector) {
+  if (!Number.isFinite(vector.x) || !Number.isFinite(vector.y)) return;
 
-// deltaTime keeps the speed the same at any frame rate
-app.ticker.add((time) => {
-  cube.rotation.y += 0.01 * time.deltaTime;
-  bunny.rotation += 0.1 * time.deltaTime;
-});
+  worldVector = { ...vector };
+
+  drawCursor();
+  vectorEditor.update(worldVector);
+}
+
+
+let cancelVectorAnimation: (() => void) | null = null;
+
+function animateVector(target: WorldVector) {
+  cancelVectorAnimation?.();
+
+  const start = { ...worldVector };
+  const end = { ...target };
+  const duration = 600;
+  const startTime = performance.now();
+
+  const animate = () => {
+    const elapsed = performance.now() - startTime;
+    const t = Math.min(elapsed / duration, 1);
+    const eased = easeInOutCubic(t);
+
+    setWorldVector(lerpVector(start, end, eased));
+
+    if (t >= 1) {
+      app.ticker.remove(animate);
+      cancelVectorAnimation = null;
+    }
+  };
+
+  app.ticker.add(animate);
+
+  cancelVectorAnimation = () => {
+    app.ticker.remove(animate);
+  };
+}
+
+
+// Vector operations
+function scaleCursor(scalar: number) {
+  animateVector(scaleVector(worldVector, scalar));
+}
+
+function addToCursor(vector: WorldVector) {
+  animateVector(addVectors(worldVector, vector));
+}
+
+function resetCursor() {
+  animateVector({ x: 1, y: 1 });
+}
+
+// Matrix animation
+function applyMatrix(target: Matrix) {
+  cancelAnimation?.();
+
+  const start = { ...currentMatrix };
+  const duration = 800;
+  const startTime = performance.now();
+
+  const animate = () => {
+    const elapsed = performance.now() - startTime;
+    const t = Math.min(elapsed / duration, 1);
+    const eased = easeInOutCubic(t);
+
+    currentMatrix = lerpMatrix(start, target, eased);
+
+    redraw();
+
+    if (t >= 1) {
+      app.ticker.remove(animate);
+      cancelAnimation = null;
+    }
+  };
+
+  app.ticker.add(animate);
+
+  cancelAnimation = () => {
+    app.ticker.remove(animate);
+  };
+}
+
+// Editors
+new MatrixEditor(applyMatrix);
+
+const vectorEditor = new VectorEditor(
+  scaleCursor,
+  addToCursor,
+  resetCursor
+);
+
+vectorEditor.update(worldVector);
+
+// Initial render
+redraw();
+
+app.renderer.on("resize", redraw);
