@@ -1,4 +1,4 @@
-import { Vector } from "../math/vector";
+import type { Vector } from "../math/vector";
 
 export class VectorEditor {
     private element: HTMLDivElement;

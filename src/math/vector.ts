@@ -1,4 +1,4 @@
-import { Matrix } from "./matrix";
+import type { Matrix } from "./matrix";
 
 export type Vector = {
     x: number;

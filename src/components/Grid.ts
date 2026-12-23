@@ -1,6 +1,6 @@
 import { Graphics } from "pixi.js";
 import { UNIT } from "../config";
-import { Matrix } from "../math/matrix";
+import type { Matrix } from "../math/matrix";
 import { mathToScreen } from "../math/coordinates";
 import { transformVector } from "../math/vector";
 

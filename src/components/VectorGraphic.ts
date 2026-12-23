@@ -2,7 +2,7 @@ import { Graphics } from "pixi.js";
 import { mathToScreen } from "../math/coordinates";
 import { cursorColor } from "../config";
 
-export class Vector extends Graphics {
+export class VectorGraphic extends Graphics {
     draw(
         x: number,
         y: number,
