@@ -31,6 +31,7 @@ const proximity = new NavigationController();
 const prompt = new LandmarkPrompt((id) => portfolio.open(id));
 const scene = new CoordinateScene((id) => portfolio.open(id));
 app.stage.addChild(scene);
+app.ticker.add(() => scene.updateTransition());
 
 // The scene uses a virtual viewport while the guide occupies the bottom of the screen.
 let viewport = { width: app.screen.width, height: app.screen.height };
@@ -42,7 +43,7 @@ function updateProximity() {
 }
 
 function redraw() {
-  scene.draw(viewport.width, viewport.height, matrices.value, vectors.value);
+  scene.draw(viewport.width, viewport.height, matrices.value, vectors.value, vectors.additionPreview);
   updateProximity();
 }
 
@@ -53,7 +54,7 @@ function layout(mode: SceneMode, target?: Vector) {
 
 const matrices = new MatrixController(app.ticker, redraw);
 const vectors = new VectorController(app.ticker, () => {
-  scene.drawCursor(viewport.width, viewport.height, matrices.value, vectors.value);
+  scene.drawCursor(viewport.width, viewport.height, matrices.value, vectors.value, vectors.additionPreview);
   vectorEditor.update(vectors.value);
   updateProximity();
 });

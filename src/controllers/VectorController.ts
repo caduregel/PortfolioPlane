@@ -3,8 +3,12 @@ import type { Ticker } from "pixi.js";
 import { animate } from "../animation/animate";
 import { addVectors, lerpVector, scaleVector, type Vector } from "../math/vector";
 
+export type AdditionPreview = { start: Vector; addition: Vector; progress: number };
+
 export class VectorController {
     private current: Vector = { x: 1, y: 1 };
+
+    private preview: AdditionPreview | null = null;
 
     private cancelAnimation: (() => void) | null = null;
 
@@ -17,7 +21,11 @@ export class VectorController {
         return { ...this.current };
     }
 
-    goTo(target: Vector, onComplete?: () => void) {
+    get additionPreview(): AdditionPreview | null {
+        return this.preview;
+    }
+
+    goTo(target: Vector, onComplete?: () => void, addition?: Vector) {
         if (
             !Number.isFinite(target.x) ||
             !Number.isFinite(target.y)
@@ -27,17 +35,21 @@ export class VectorController {
 
         const start = { ...this.current };
         const end = { ...target };
+        this.preview = addition ? { start, addition: { ...addition }, progress: 0 } : null;
 
         this.cancelAnimation = animate(
             this.ticker,
-            600,
+            addition ? 1100 : 600,
             (t) => {
                 this.current = lerpVector(start, end, t);
+                if (this.preview) this.preview.progress = t;
 
                 this.onChange();
             },
             () => {
                 this.current = { ...end };
+                this.preview = null;
+                this.onChange();
                 this.cancelAnimation = null;
                 onComplete?.();
             }
@@ -50,10 +62,8 @@ export class VectorController {
         );
     }
 
-    add(vector: Vector) {
-        this.goTo(
-            addVectors(this.current, vector)
-        );
+    add(vector: Vector, onComplete?: () => void) {
+        this.goTo(addVectors(this.current, vector), onComplete, vector);
     }
 
     reset() {
@@ -64,6 +74,7 @@ export class VectorController {
         this.cancelAnimation?.();
         this.cancelAnimation = null;
         this.current = { ...vector };
+        this.preview = null;
         this.onChange();
     }
 }

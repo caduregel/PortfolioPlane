@@ -134,6 +134,8 @@ export class GuidedController {
       );
     };
     if (matrix) this.matrices.apply(matrix, complete);
-    else if (destination) this.vectors.goTo(destination, complete);
+    else if (destination && (step.kind === "suggested" || step.kind === "addition")) {
+      this.vectors.add({ x: destination.x - v.x, y: destination.y - v.y }, complete);
+    } else if (destination) this.vectors.goTo(destination, complete);
   }
 }
