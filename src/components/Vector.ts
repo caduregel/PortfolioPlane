@@ -1,5 +1,6 @@
 import { Graphics } from "pixi.js";
 import { mathToScreen } from "../math/coordinates";
+import { cursorColor } from "../config";
 
 export class Vector extends Graphics {
     draw(
@@ -19,7 +20,7 @@ export class Vector extends Graphics {
 
         if (length < 1) return;
 
-        const color = 0xffcc66;
+        const color = cursorColor;
 
         // Vector shaft
         this.moveTo(start.x, start.y);
