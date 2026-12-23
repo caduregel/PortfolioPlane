@@ -28,7 +28,7 @@ export class LandingScreen {
                     <h1>Mathematics meets software</h1>
 
                     <p>
-                        I’m Liam, a software developer and mathematics student at Leiden University. Explore my projects and professional experience through linear algebra!
+                        I'm Liam, a software developer and mathematics student at Leiden University. Explore my projects and professional experience through linear algebra!
                     </p>
                 </div>
 

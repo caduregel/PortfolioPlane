@@ -46,3 +46,8 @@ export function lineDirection(m: Matrix): { x: number; y: number } | null {
   const sign = Math.abs(x) > 1e-8 ? (x < 0 ? -1 : 1) : (y < 0 ? -1 : 1);
   return { x: sign * x / length, y: sign * y / length };
 }
+
+export type TimelineLayout = {
+  amount: number;
+  direction: { x: number; y: number } | null;
+};

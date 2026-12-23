@@ -10,6 +10,8 @@ import { LandingScreen } from "./ui/Landing";
 import { PortfolioPanel } from "./ui/PortfolioPanel";
 import { ModeNavigation } from "./ui/ModeNavigation";
 import { LandmarkPrompt } from "./ui/LandmarkPrompt";
+import { PersonalScene } from "./scene/PersonalScene";
+import { PersonalPanel } from "./ui/PersonalPanel";
 import { NavigationController } from "./controllers/NavigationController";
 import type { Vector } from "./math/vector";
 import { IDENTITY, lineDirection } from "./math/matrix";
@@ -30,8 +32,20 @@ const portfolio = new PortfolioPanel();
 const proximity = new NavigationController();
 const prompt = new LandmarkPrompt((id) => portfolio.open(id));
 const scene = new CoordinateScene((id) => portfolio.open(id));
-app.stage.addChild(scene);
-app.ticker.add(() => scene.updateTransition());
+let personalActive = false;
+const personalPanel = new PersonalPanel(() => {
+  personalActive = false;
+  personalScene.hide();
+  personalPanel.hide();
+  scene.visible = true;
+  document.body.className = "";
+  fitScene();
+  resetWorld();
+  landing.open();
+});
+const personalScene = new PersonalScene((id) => personalPanel.open(id));
+app.stage.addChild(scene, personalScene);
+app.ticker.add(() => personalScene.tick());
 
 // The scene uses a virtual viewport while the guide occupies the bottom of the screen.
 let viewport = { width: app.screen.width, height: app.screen.height };
@@ -43,11 +57,22 @@ function updateProximity() {
 }
 
 function redraw() {
-  scene.draw(viewport.width, viewport.height, matrices.value, vectors.value, vectors.additionPreview);
+  if (personalActive) {
+    personalScene.resize(viewport.width, viewport.height);
+    return;
+  }
+  scene.draw(viewport.width, viewport.height, matrices.value, vectors.value, vectors.additionPreview, matrices.timelineLayout);
   updateProximity();
 }
 
 function layout(mode: SceneMode, target?: Vector) {
+  if (mode === "personal") {
+    personalActive = true;
+    scene.visible = false;
+    personalScene.resize(viewport.width, viewport.height);
+    personalScene.show();
+    return;
+  }
   scene.setGuideLayout(mode, target);
   redraw();
 }
@@ -76,11 +101,16 @@ function fitScene() {
     height: availableHeight / scale,
   };
   scene.scale.set(scale);
+  personalScene.scale.set(scale);
   scene.position.set(0, 0);
   redraw();
 }
 
 function resetWorld() {
+  personalActive = false;
+  personalScene.hide();
+  personalPanel.hide();
+  scene.visible = true;
   scene.setGuideLayout("world");
   matrices.set(IDENTITY);
   vectors.set({ x: 1, y: 1 });
@@ -93,6 +123,14 @@ function enterFree() {
   resetWorld();
 }
 
+function enterPersonal() {
+  navigation.hide();
+  document.body.className = "personal-mode";
+  layout("personal");
+  personalPanel.show();
+  fitScene();
+}
+
 const navigation = new ModeNavigation(
   () => {
     document.body.className = "";
@@ -102,21 +140,35 @@ const navigation = new ModeNavigation(
   },
   enterFree,
   (id) => portfolio.open(id),
+  enterPersonal,
 );
 
 const guide = new GuidedController(
   vectors, matrices, layout,
   (id) => portfolio.open(id),
   (finished) => {
-    document.body.className = "";
-    updateProximity();
     navigation.hide();
-    fitScene();
-    landing.open(finished);
+    if (finished && personalActive) {
+      document.body.className = "personal-mode";
+      personalPanel.show();
+      fitScene();
+    } else {
+      document.body.className = "";
+      resetWorld();
+      fitScene();
+      landing.open();
+    }
   },
 );
 
-new MatrixEditor((matrix) => matrices.apply(matrix));
+new MatrixEditor((matrix) => {
+  const isZero = Object.values(matrix).every((entry) => entry === 0);
+  matrices.apply(matrix, () => {
+    if (isZero && document.body.classList.contains("free-mode")) {
+      enterPersonal();
+    }
+  });
+});
 const vectorEditor = new VectorEditor(
   (scalar) => vectors.scale(scalar),
   (vector) => vectors.add(vector),

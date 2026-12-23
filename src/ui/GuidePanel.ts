@@ -59,7 +59,7 @@ export class GuidePanel {
     form.replaceChildren();
     const fields = step.kind === "addition" ? ["x", "y"]
       : step.kind === "scale" ? ["k"]
-      : step.kind === "matrix" || step.kind === "timeline" ? ["a", "b", "c", "d"] : [];
+      : step.kind === "matrix" || step.kind === "timeline" || step.kind === "origin" ? ["a", "b", "c", "d"] : [];
     form.classList.toggle("matrix-fields", fields.length === 4);
     for (const name of fields) {
       const label = document.createElement("label");
@@ -95,7 +95,7 @@ export class GuidePanel {
     this.element.querySelector(".guide-inputs")!.replaceChildren();
     this.element.querySelector<HTMLButtonElement>(".guide-hint")!.hidden = true;
     this.element.querySelector<HTMLButtonElement>(".guide-details")!.hidden = !details;
-    this.element.querySelector(".guide-action")!.textContent = final ? "Choose exploration mode →" : "Next objective →";
+    this.element.querySelector(".guide-action")!.textContent = final ? "Explore personal space →" : "Next objective →";
     this.element.classList.add("is-complete");
     this.message("");
     this.setBusy(false);

@@ -269,3 +269,72 @@ body:not(.free-mode) .vector-editor { display: none; }
 @media (max-width: 700px) {
   .landmark-prompt { top: auto; bottom: 12px; }
 }
+.personal-back {
+  color: #aab4c5;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.personal-back:hover { color: #ffcc66; }
+
+.direct-browser {
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: clamp(20px, 4vw, 36px);
+  color: #eef1f7;
+  background: #171b23;
+  border: 1px solid #353d4c;
+  border-radius: 20px;
+  box-shadow: 0 24px 80px #0007;
+  font-family: Inter, Arial, sans-serif;
+}
+.direct-browser::backdrop { background: #080b11b3; backdrop-filter: blur(4px); }
+.direct-browser header { display: flex; justify-content: space-between; gap: 16px; }
+.direct-eyebrow { color: #b093f5; font: 600 11px monospace; letter-spacing: 0.14em; }
+.direct-browser h2 { margin: 8px 0; font-size: clamp(26px, 5vw, 36px); letter-spacing: -0.04em; }
+.direct-browser p { margin: 0; color: #aab4c5; line-height: 1.5; }
+.direct-close {
+  align-self: flex-start;
+  background: #202630;
+  color: #eef1f7;
+  border: 1px solid #53627a;
+  border-radius: 8px;
+  font-size: 22px;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+}
+.direct-sections { display: grid; gap: 22px; margin-top: 26px; }
+.direct-sections h3 { margin: 0 0 10px; font-size: 13px; color: #aab4c5; letter-spacing: 0.05em; }
+.direct-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.direct-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px;
+  text-align: left;
+  color: inherit;
+  background: #202630;
+  border: 1px solid #353d4c;
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+.direct-card strong, .direct-card small { display: block; }
+.direct-card small { margin-top: 5px; color: #aab4c5; font-size: 12px; line-height: 1.45; }
+.direct-arrow { color: #b093f5; font-size: 20px; }
+.direct-card:hover { background: #29263a; border-color: #b093f5; transform: translateY(-2px); }
+.direct-card:active { transform: scale(0.985); }
+.direct-browser button:focus-visible { outline: 2px solid #b093f5; outline-offset: 3px; }
+@media (max-width: 520px) { .direct-cards { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .direct-card { transition: none; }
+  .direct-card:hover, .direct-card:active { transform: none; }
+}

@@ -4,15 +4,14 @@ import { Axes } from "../components/Axes";
 import { VectorGraphic } from "../components/VectorGraphic";
 import { Landmark } from "../components/Landmark";
 import { landmarks } from "../content/landmarks";
-import { lineDirection, type Matrix } from "../math/matrix";
+import { type Matrix, type TimelineLayout } from "../math/matrix";
 import { addVectors, scaleVector, transformVector, type Vector } from "../math/vector";
 import { mathToScreen } from "../math/coordinates";
 import { UNIT, cursorColor, landmarkColor } from "../config";
 import { placeTimelineLabel, type Box } from "./labelPlacement";
 import type { AdditionPreview } from "../controllers/VectorController";
-import { easeInOutCubic } from "../animation/easing";
 
-export type SceneMode = "world" | "reference" | "timeline";
+export type SceneMode = "world" | "reference" | "timeline" | "personal";
 
 export class CoordinateScene extends Container {
   private grid = new Grid();
@@ -25,9 +24,8 @@ export class CoordinateScene extends Container {
   private mode: SceneMode = "world";
   private target: Vector | null = null;
   private showingTimeline = false;
+  private timelineAmount = 0;
   private compactLabels = false;
-  private frame: { width: number; height: number; matrix: Matrix } | null = null;
-  private layoutTransition: { start: number; positions: Vector[] } | null = null;
   private markers = landmarks.map((landmark) => ({
     data: landmark, graphic: new Landmark(landmark.title), active: false,
   }));
@@ -47,22 +45,14 @@ export class CoordinateScene extends Container {
     this.target = target;
   }
 
-  draw(width: number, height: number, matrix: Matrix, vector: Vector, preview: AdditionPreview | null = null) {
+  draw(width: number, height: number, matrix: Matrix, vector: Vector, preview: AdditionPreview | null = null, layout: TimelineLayout = { amount: 0, direction: null }) {
     this.grid.draw(width, height, matrix);
     this.axes.draw(width, height, matrix);
 
-    const direction = lineDirection(matrix);
-    const timeline = direction !== null;
+    this.timelineAmount = layout.amount;
+    const direction = layout.direction;
+    const timeline = layout.amount > 0 && direction !== null;
     const compact = width < 700;
-    if (timeline !== this.showingTimeline) {
-      this.layoutTransition = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? null
-        : {
-          start: performance.now(),
-          positions: this.markers.map(({ graphic }) => ({ x: graphic.x, y: graphic.y })),
-        };
-    }
-    this.frame = { width, height, matrix: { ...matrix } };
     if (timeline !== this.showingTimeline || compact !== this.compactLabels) {
       this.showingTimeline = timeline;
       this.compactLabels = compact;
@@ -77,26 +67,15 @@ export class CoordinateScene extends Container {
       const start = mathToScreen(-direction.x * extent, -direction.y * extent, width, height);
       const end = mathToScreen(direction.x * extent, direction.y * extent, width, height);
       this.timelineLine.moveTo(start.x, start.y).lineTo(end.x, end.y)
-        .stroke({ color: 0xffcc66, width: 2, alpha: 0.8 });
+        .stroke({ color: 0xffcc66, width: 2, alpha: 0.8 * layout.amount });
     }
 
-    this.positionLandmarks();
+    this.positionLandmarks(width, height, matrix, layout);
     this.drawCursor(width, height, matrix, vector, preview);
   }
 
-  // Continue the layout animation after the matrix animation finishes.
-  updateTransition() {
-    if (this.layoutTransition) this.positionLandmarks();
-  }
-
-  private positionLandmarks() {
-    if (!this.frame) return;
-    const { width, height, matrix } = this.frame;
-    const direction = lineDirection(matrix);
-    const t = this.layoutTransition
-      ? Math.min((performance.now() - this.layoutTransition.start) / 650, 1)
-      : 1;
-    const progress = easeInOutCubic(t);
+  private positionLandmarks(width: number, height: number, matrix: Matrix, layout: TimelineLayout) {
+    const { direction, amount } = layout;
     // Spread slots along the image line, keeping labels inside the viewport.
     const halfSlots = Math.max(1, (this.markers.length - 1) / 2);
     const horizontalLimit = direction && Math.abs(direction.x) > 1e-8
@@ -108,35 +87,47 @@ export class CoordinateScene extends Container {
     for (const [index, { data, graphic }] of this.markers.entries()) {
       // Assign timeline slots in content order. The matrix determines the line's direction.
       const distance = (index - (this.markers.length - 1) / 2) * spacing;
-      const p = direction
+      const original = this.mode === "reference" ? data.position : transformVector(matrix, data.position);
+      const slot = direction
         ? { x: direction.x * distance, y: direction.y * distance }
-        : this.mode === "reference" ? data.position : transformVector(matrix, data.position);
+        : original;
+      const p = {
+        x: original.x + (slot.x - original.x) * amount,
+        y: original.y + (slot.y - original.y) * amount,
+      };
       const screen = mathToScreen(p.x, p.y, width, height);
-      const start = this.layoutTransition?.positions[index];
-      const position = start
-        ? { x: start.x + (screen.x - start.x) * progress, y: start.y + (screen.y - start.y) * progress }
-        : screen;
-      graphic.position.set(position.x, position.y);
-      if (direction) occupied.push({ x: position.x - 16, y: position.y - 16, width: 32, height: 32 });
-    }
-    if (direction) {
-      for (const { graphic } of this.markers) {
-        const box = placeTimelineLabel(
-          { x: graphic.x, y: graphic.y }, graphic.getLabelSize(), width, height, direction, occupied,
-        );
-        graphic.placeTimelineLabel(box);
-        if (box) occupied.push(box);
+      graphic.position.set(screen.x, screen.y);
+      // The zero matrix pulls every marker to the origin before the portal opens.
+      const magnitude = Math.max(Math.abs(matrix.a), Math.abs(matrix.b), Math.abs(matrix.c), Math.abs(matrix.d));
+      graphic.alpha = this.mode === "reference" ? 1 : Math.min(1, magnitude / 0.15);
+      graphic.eventMode = graphic.alpha < 0.05 ? "none" : direction ? "static" : "none";
+      if (direction && amount > 0) {
+        const final = mathToScreen(slot.x, slot.y, width, height);
+        occupied.push({ x: final.x - 16, y: final.y - 16, width: 32, height: 32 });
       }
     }
-    if (t >= 1) this.layoutTransition = null;
+    if (direction && amount > 0) {
+      for (const [index, { graphic }] of this.markers.entries()) {
+        const distance = (index - (this.markers.length - 1) / 2) * spacing;
+        const final = mathToScreen(direction.x * distance, direction.y * distance, width, height);
+        const box = placeTimelineLabel(final, graphic.getLabelSize(), width, height, direction, occupied);
+        if (box) {
+          occupied.push(box);
+          // Interpolate the label offset along with the marker.
+          const x = graphic.x + 14 + (box.x - final.x - 14) * amount;
+          const y = graphic.y - 10 + (box.y - final.y + 10) * amount;
+          graphic.placeTimelineLabel({ ...box, x, y });
+        } else graphic.placeTimelineLabel(null);
+      }
+    }
   }
 
   drawCursor(width: number, height: number, matrix: Matrix, vector: Vector, preview: AdditionPreview | null = null) {
     const displayed = transformVector(matrix, vector);
-    this.cursorVector.visible = !this.showingTimeline;
+    this.cursorVector.visible = this.timelineAmount < 1;
     this.additionVector.clear();
     this.referenceVector.clear();
-    this.cursorVector.alpha = 1;
+    this.cursorVector.alpha = 1 - this.timelineAmount;
     this.additionVector.alpha = 1;
     this.referenceVector.alpha = 1;
     if (preview && !this.showingTimeline) {
@@ -159,8 +150,8 @@ export class CoordinateScene extends Container {
     } else {
       this.cursorVector.draw(displayed.x, displayed.y, width, height);
     }
-    this.additionVector.visible = !this.showingTimeline;
-    this.referenceVector.visible = !this.showingTimeline;
+    this.additionVector.visible = this.timelineAmount < 1;
+    this.referenceVector.visible = this.timelineAmount < 1;
     this.targetRing.clear();
     if (this.target && this.mode === "reference" && !this.showingTimeline) {
       const p = mathToScreen(this.target.x, this.target.y, width, height);
