@@ -28,7 +28,7 @@ export class LandingScreen {
                     <h1>Mathematics meets software</h1>
 
                     <p>
-                        I’m Liam, a software developer and mathematics student at Leiden University. Explore my projects and professional experience through a coordinate plane.
+                        I’m Liam, a software developer and mathematics student at Leiden University. Explore my projects and professional experience through linear algebra!
                     </p>
                 </div>
 
@@ -40,10 +40,11 @@ export class LandingScreen {
                         <span class="mode-number">01</span>
 
                         <span class="mode-content">
+                        <div>
+                        </div>
                             <strong>
                                 Guided mathematical exploration
                             </strong>
-
                             <small>
                                 Discover my work through guided
                                 linear algebra interactions.
@@ -54,8 +55,7 @@ export class LandingScreen {
                     </button>
 
                     <button class="mode-card"
-                            data-mode="free"
-                            disabled>
+                            data-mode="free">
 
                         <span class="mode-number">02</span>
 
@@ -65,18 +65,15 @@ export class LandingScreen {
                             </strong>
 
                             <small>
-                                Experiment with vectors and matrices.
+                                Travel with a vector ∈ ℝ² by scaling or adding vectors, or applying a matrix to the coordinate plane.
                             </small>
                         </span>
 
-                        <span class="mode-status">
-                            Coming soon
-                        </span>
+                        <span class="mode-arrow">→</span>
                     </button>
 
                     <button class="mode-card"
-                            data-mode="direct"
-                            disabled>
+                            data-mode="direct">
 
                         <span class="mode-number">03</span>
 
@@ -88,9 +85,7 @@ export class LandingScreen {
                             </small>
                         </span>
 
-                        <span class="mode-status">
-                            Coming soon
-                        </span>
+                        <span class="mode-arrow">→</span>
                     </button>
 
                 </div>
@@ -118,7 +113,13 @@ export class LandingScreen {
         document.body.appendChild(this.dialog);
     }
 
-    open() {
+    open(finished = false) {
+        this.dialog.querySelector("h1")!.textContent = finished
+            ? "Choose your next exploration"
+            : "Mathematics meets software";
+        this.dialog.querySelector(".landing-heading p")!.textContent = finished
+            ? "Guide complete. Continue with the coordinate plane or browse the portfolio directly."
+            : "I’m Liam, a software developer and mathematics student at Leiden University. Explore my projects and professional experience through a coordinate plane.";
         this.dialog.showModal();
     }
 

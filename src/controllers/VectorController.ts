@@ -17,7 +17,7 @@ export class VectorController {
         return { ...this.current };
     }
 
-    private moveTo(target: Vector) {
+    goTo(target: Vector, onComplete?: () => void) {
         if (
             !Number.isFinite(target.x) ||
             !Number.isFinite(target.y)
@@ -39,27 +39,31 @@ export class VectorController {
             () => {
                 this.current = { ...end };
                 this.cancelAnimation = null;
+                onComplete?.();
             }
         );
     }
 
     scale(scalar: number) {
-        this.moveTo(
+        this.goTo(
             scaleVector(this.current, scalar)
         );
     }
 
     add(vector: Vector) {
-        this.moveTo(
+        this.goTo(
             addVectors(this.current, vector)
         );
     }
 
     reset() {
-        this.moveTo({ x: 1, y: 1 });
+        this.goTo({ x: 1, y: 1 });
     }
 
-    goTo(vector: Vector) {
-        this.moveTo(vector);
+    set(vector: Vector) {
+        this.cancelAnimation?.();
+        this.cancelAnimation = null;
+        this.current = { ...vector };
+        this.onChange();
     }
 }

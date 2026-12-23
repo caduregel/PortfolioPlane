@@ -22,7 +22,7 @@ export class MatrixController {
         return { ...this.current };
     }
 
-    apply(target: Matrix) {
+    apply(target: Matrix, onComplete?: () => void) {
         this.cancelAnimation?.();
 
         const start = { ...this.current };
@@ -39,8 +39,16 @@ export class MatrixController {
             () => {
                 this.current = { ...end };
                 this.cancelAnimation = null;
+                onComplete?.();
             }
         );
+    }
+
+    set(matrix: Matrix) {
+        this.cancelAnimation?.();
+        this.cancelAnimation = null;
+        this.current = { ...matrix };
+        this.onChange();
     }
 
     reset() {

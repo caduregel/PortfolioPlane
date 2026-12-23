@@ -10,20 +10,24 @@ export type Landmark = {
   type: "project" | "experience" | "about";
   radius: number;
   projectId?: string;
+  timelineLabel?: string;
 };
 
 export const landmarks: Landmark[] = [
   {
+    timelineLabel: "Project · date pending",
     id: "edusort", title: "Edusort", type: "project", projectId: "edusort",
     position: { x: 3, y: 2 }, radius: 0.4,
     description: "An algorithm for organizing students and classes.",
   },
   {
+    timelineLabel: "Project · date pending",
     id: "leesroutine", title: "Leesroutine", type: "project", projectId: "leesroutine",
     position: { x: 4, y: 3 }, radius: 0.4,
     description: "A reading-lesson web application for teachers.",
   },
   {
+    timelineLabel: "Jul 2025 – Feb 2026",
     id: "teachbuddy", title: "Teachbuddy", type: "experience",
     position: { x: -3, y: 2 }, radius: 0.4,
     description: "Full-stack development for a peer-tutoring platform used by schools.",
@@ -31,6 +35,7 @@ export const landmarks: Landmark[] = [
     tags: ["TypeScript", "React", "PostgreSQL", "GraphQL"],
   },
   {
+    timelineLabel: "Mar – Aug 2026",
     id: "codecapi", title: "Codecapi", type: "experience",
     position: { x: -4, y: -2 }, radius: 0.4,
     description: "Full-stack engineering across production web applications.",
@@ -38,6 +43,7 @@ export const landmarks: Landmark[] = [
     tags: ["TypeScript", "React", "Drizzle ORM", "CI/CD"],
   },
   {
+    timelineLabel: "Sep 2026 – present",
     id: "leiden", title: "Leiden University", type: "experience",
     position: { x: 1, y: -3 }, radius: 0.4,
     description: "BSc Mathematics at Leiden University.",

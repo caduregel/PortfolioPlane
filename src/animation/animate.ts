@@ -7,6 +7,9 @@ export function animate(
     onUpdate: (t: number) => void,
     onComplete?: () => void
 ): () => void {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        duration = 0;
+    }
     const startTime = performance.now();
 
     const update = () => {

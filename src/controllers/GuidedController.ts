@@ -1,114 +1,139 @@
-import { GuidePanel } from "../ui/GuidePanel";
+import { GuidePanel, type GuideInput } from "../ui/GuidePanel";
 import { guideSteps } from "../content/guideSteps";
 import { landmarks } from "../content/landmarks";
 import type { VectorController } from "./VectorController";
+import type { MatrixController } from "./MatrixController";
 import type { Vector } from "../math/vector";
+import { transformVector } from "../math/vector";
+import { determinant, lineDirection, type Matrix } from "../math/matrix";
+import type { SceneMode } from "../scene/CoordinateScene";
+
+const near = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y) < 0.000001;
+const format = (v: Vector) => `(${Number(v.x.toFixed(3))}, ${Number(v.y.toFixed(3))})`;
 
 export class GuidedController {
   private panel: GuidePanel;
-  private stepIndex = 0;
+  private index = 0;
   private completed = false;
   private active = false;
   private moving = false;
+  private run = 0;
 
   constructor(
-    private vectorController: VectorController,
+    private vectors: VectorController,
+    private matrices: MatrixController,
+    private layout: (mode: SceneMode, target?: Vector) => void,
     private onDetails: (id: string) => void,
-    private onExit: () => void,
+    private onExit: (finished: boolean) => void,
   ) {
     this.panel = new GuidePanel(
-      () => this.handleAction(),
-      () => this.stop(),
+      (values) => this.act(values),
+      () => this.stop(false),
       () => {
-        if (this.active && this.completed) {
-          this.onDetails(guideSteps[this.stepIndex].landmarkId);
-        }
+        const id = guideSteps[this.index]?.landmarkId;
+        if (this.completed && id) this.onDetails(id);
       },
     );
   }
 
   start() {
-    this.stepIndex = 0;
-    this.completed = false;
-    this.moving = false;
+    this.run++;
+    this.index = 0;
     this.active = true;
+    this.moving = false;
+    this.matrices.set({ a: 1, b: 0, c: 0, d: 1 });
+    this.vectors.set({ x: 1, y: 1 });
     this.showStep();
   }
 
-  stop() {
+  stop(finished = false) {
+    this.run++;
     this.active = false;
     this.moving = false;
+    this.vectors.set(this.vectors.value);
+    this.matrices.set(this.matrices.value);
     this.panel.hide();
-    this.onExit();
-  }
-
-  private getTarget(): Vector {
-    const id = guideSteps[this.stepIndex].landmarkId;
-    const landmark = landmarks.find((item) => item.id === id);
-    if (!landmark) throw new Error(`Unknown landmark: ${id}`);
-    return landmark.position;
-  }
-
-  private getRequiredAddition(): Vector {
-    const target = this.getTarget();
-    const current = this.vectorController.value;
-    return { x: target.x - current.x, y: target.y - current.y };
+    this.onExit(finished);
   }
 
   private showStep() {
-    const step = guideSteps[this.stepIndex];
+    const step = guideSteps[this.index];
     this.completed = false;
     this.moving = false;
-    this.panel.update({
-      step: this.stepIndex + 1,
-      total: guideSteps.length,
-      title: step.title,
-      description: step.description,
-      current: this.vectorController.value,
-      addition: this.getRequiredAddition(),
-      complete: false,
-      finalStep: this.stepIndex === guideSteps.length - 1,
-    });
-    this.panel.setBusy(false);
-    this.panel.show();
+    if (step.kind === "timeline") {
+      // Start the projection demonstration in its own coordinate layout.
+      this.matrices.set({ a: 1, b: 0, c: 0, d: 1 });
+      this.vectors.set({ x: 0, y: 0 });
+      this.layout("timeline");
+    } else {
+      this.layout("reference", step.target);
+    }
+    const v = this.vectors.value;
+    const delta = step.target ? { x: step.target.x - v.x, y: step.target.y - v.y } : { x: 0, y: 0 };
+    const equation = step.kind === "timeline" ? "A = [[a, b], [c, d]] · det(A) = 0"
+      : step.kind === "matrix" ? `A · ${format(v)} = ${format(step.target!)}`
+      : step.kind === "scale" ? `k · ${format(v)} = ${format(step.target!)}`
+      : step.kind === "suggested" ? `${format(v)} + ${format(delta)} = ${format(step.target!)}`
+      : `${format(v)} + u = ${format(step.target!)}`;
+    const hint = step.kind === "addition" ? `Subtract your current vector from the target. Try u = ${format(delta)}.`
+      : step.kind === "scale" ? "Use k = -1 to reverse both coordinates."
+      : step.kind === "matrix" ? "One solution is a = -2, b = 0, c = -1, d = -1. Each row gives one target coordinate."
+      : "Try a = 1, b = 0, c = 0, d = 0. Any rank-one matrix reveals the timeline.";
+    this.panel.showStep(step, this.index, guideSteps.length, equation, hint);
   }
 
-  private handleAction() {
+  private act(values: GuideInput) {
     if (!this.active || this.moving) return;
     if (this.completed) {
-      this.stepIndex++;
-      if (this.stepIndex >= guideSteps.length) this.stop();
+      this.index++;
+      if (this.index === guideSteps.length) this.stop(true);
       else this.showStep();
       return;
     }
-
-    const addition = this.getRequiredAddition();
+    const step = guideSteps[this.index];
+    const v = this.vectors.value;
+    let destination: Vector | null = null;
+    let matrix: Matrix | null = null;
+    if (step.kind === "suggested") destination = step.target!;
+    if (step.kind === "addition") destination = { x: v.x + values.x, y: v.y + values.y };
+    if (step.kind === "scale") destination = { x: v.x * values.k, y: v.y * values.k };
+    if (step.kind === "matrix" || step.kind === "timeline") {
+      matrix = { a: values.a, b: values.b, c: values.c, d: values.d };
+      if (step.kind === "timeline") {
+        if (!lineDirection(matrix)) {
+          this.panel.message("Choose a nonzero matrix with determinant zero. Try the hint for an example.");
+          return;
+        }
+      } else {
+        if (Math.abs(determinant(matrix)) < 1e-6) {
+          this.panel.message("Use an invertible matrix for this step. The projection comes next.");
+          return;
+        }
+        destination = transformVector(matrix, v);
+      }
+    }
+    if (step.kind !== "timeline" && (!destination || !near(destination, step.target!))) {
+      this.panel.message("That operation misses the target. Try again or show the hint.");
+      return;
+    }
     this.moving = true;
     this.panel.setBusy(true);
-    this.vectorController.add(addition);
-  }
-
-  checkArrival() {
-    if (!this.active || !this.moving || this.completed) return;
-    const current = this.vectorController.value;
-    const target = this.getTarget();
-    if (Math.hypot(current.x - target.x, current.y - target.y) > 0.000001) return;
-
-    this.completed = true;
-    this.moving = false;
-    this.panel.setBusy(false);
-    const landmark = landmarks.find(
-      (item) => item.id === guideSteps[this.stepIndex].landmarkId,
-    )!;
-    this.panel.update({
-      step: this.stepIndex + 1,
-      total: guideSteps.length,
-      title: `${landmark.title} reached`,
-      description: landmark.description,
-      current,
-      addition: { x: 0, y: 0 },
-      complete: true,
-      finalStep: this.stepIndex === guideSteps.length - 1,
-    });
+    this.panel.message("");
+    const run = this.run;
+    const complete = () => {
+      if (!this.active || this.run !== run) return;
+      this.moving = false;
+      this.completed = true;
+      const landmark = landmarks.find((item) => item.id === step.landmarkId);
+      this.panel.showComplete(
+        step.kind === "timeline" ? "Timeline revealed" : landmark ? `${landmark.title} reached` : "Objective complete",
+        step.kind === "timeline" ? "The matrix collapses the plane onto a line. Portfolio markers automatically align along its image."
+          : landmark?.description ?? "You reached the target using the requested operation.",
+        this.index === guideSteps.length - 1,
+        Boolean(landmark),
+      );
+    };
+    if (matrix) this.matrices.apply(matrix, complete);
+    else if (destination) this.vectors.goTo(destination, complete);
   }
 }

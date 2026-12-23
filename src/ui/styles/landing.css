@@ -76,49 +76,65 @@
 }
 
 .mode-card {
+    --accent: 153, 170, 200;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: 14px;
-
     width: 100%;
     padding: 16px;
-
     color: inherit;
     background: #202630;
-
     border: 1px solid #353d4c;
     border-radius: 12px;
-
     text-align: left;
     font: inherit;
-}
-
-.mode-card.recommended {
     cursor: pointer;
-
-    background: rgba(255, 204, 102, 0.06);
-    border-color: rgba(255, 204, 102, 0.45);
-
-    transition:
-        background 180ms ease,
-        border-color 180ms ease,
-        transform 180ms ease;
+    transition: background 180ms ease, border-color 180ms ease,
+        transform 180ms ease, box-shadow 180ms ease;
 }
 
-.mode-card.recommended:hover {
-    background: rgba(255, 204, 102, 0.12);
-    border-color: #ffcc66;
+.mode-card[data-mode="guided"] {
+    --accent: 255, 204, 102;
+    background: rgba(var(--accent), 0.06);
+    border-color: rgba(var(--accent), 0.45);
+}
 
-    transform: translateY(-2px);
+.mode-card[data-mode="free"] {
+    --accent: 102, 153, 255;
+}
+
+.mode-card[data-mode="direct"] {
+    --accent: 176, 147, 245;
+}
+
+@media (hover: hover) {
+    .mode-card:hover {
+        background: rgba(var(--accent), 0.12);
+        border-color: rgb(var(--accent));
+        box-shadow: 0 6px 20px rgba(var(--accent), 0.12);
+        transform: translateY(-2px);
+    }
+
+    .mode-card:hover .mode-arrow {
+        transform: translateX(4px);
+    }
+}
+
+.mode-card:active {
+    transform: translateY(0) scale(0.985);
+    background: rgba(var(--accent), 0.18);
 }
 
 .mode-card:focus-visible {
-    outline: 2px solid #ffcc66;
+    outline: 2px solid rgb(var(--accent));
     outline-offset: 3px;
+    border-color: rgb(var(--accent));
 }
 
 .mode-card:disabled {
     opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .mode-number {
@@ -146,8 +162,9 @@
 }
 
 .mode-arrow {
-    color: #ffcc66;
+    color: rgb(var(--accent));
     font-size: 22px;
+    transition: transform 180ms ease;
 }
 
 .mode-status {
@@ -166,4 +183,9 @@
 @media (max-width: 480px) {
   .landing-content { padding: 20px; }
   .mode-card { box-sizing: border-box; padding: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-card, .mode-card .mode-arrow { transition: none; }
+  .mode-card:hover, .mode-card:hover .mode-arrow, .mode-card:active { transform: none; }
 }

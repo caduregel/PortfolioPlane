@@ -1,40 +1,37 @@
+import type { Vector } from "../math/vector";
+
 export type GuideStep = {
-  id: string;
   title: string;
   description: string;
-  operation: "add";
-  landmarkId: string;
+  kind: "suggested" | "addition" | "scale" | "matrix" | "timeline";
+  target?: Vector;
+  landmarkId?: string;
 };
 
 export const guideSteps: GuideStep[] = [
   {
-    id: "algorithms",
-    title: "Explore Edusort",
-    description: "Add the suggested vector to reach an independent algorithm project.",
-    operation: "add", landmarkId: "edusort",
+    title: "Add your first vector",
+    description: "Start at (1, 1). Apply the suggested vector to reach Edusort.",
+    kind: "suggested", target: { x: 3, y: 2 }, landmarkId: "edusort",
   },
   {
-    id: "education",
-    title: "Explore Leesroutine",
-    description: "Move to a second education project by adding another vector.",
-    operation: "add", landmarkId: "leesroutine",
+    title: "Choose your own addition",
+    description: "Enter the vector that moves you from your current position to the gold target (2, 1).",
+    kind: "addition", target: { x: 2, y: 1 },
   },
   {
-    id: "tutoring",
-    title: "Explore Teachbuddy",
-    description: "Add a vector to travel across the plane to my tutoring-platform experience.",
-    operation: "add", landmarkId: "teachbuddy",
+    title: "Reverse your direction",
+    description: "Scale your vector to reach the point on the opposite side of the origin.",
+    kind: "scale", target: { x: -2, y: -1 },
   },
   {
-    id: "engineering",
-    title: "Explore Codecapi",
-    description: "Travel to my production engineering experience.",
-    operation: "add", landmarkId: "codecapi",
+    title: "Transform the plane",
+    description: "Enter a matrix A that sends your current vector to the fixed Leesroutine target (4, 3). The grid will transform with it.",
+    kind: "matrix", target: { x: 4, y: 3 }, landmarkId: "leesroutine",
   },
   {
-    id: "mathematics",
-    title: "Explore Leiden University",
-    description: "Reach the mathematical studies behind this portfolio.",
-    operation: "add", landmarkId: "leiden",
+    title: "Reveal the timeline",
+    description: "Enter a nonzero matrix with determinant zero. The plane will collapse onto a line and the portfolio will align automatically.",
+    kind: "timeline",
   },
 ];
