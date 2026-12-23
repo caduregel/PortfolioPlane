@@ -1,13 +1,7 @@
 import type { Ticker } from "pixi.js";
 
-import {
-    addVectors,
-    scaleVector,
-    lerpVector,
-    type Vector,
-} from "../math/matrix";
-
 import { animate } from "../animation/animate";
+import { addVectors, lerpVector, scaleVector, Vector } from "../math/vector";
 
 export class VectorController {
     private current: Vector = { x: 1, y: 1 };

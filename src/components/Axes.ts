@@ -1,7 +1,8 @@
 import { Graphics, Text } from "pixi.js";
 import { bgColor } from "../config";
-import { type Matrix, transformVector } from "../math/matrix";
+import { type Matrix } from "../math/matrix";
 import { mathToScreen } from "../math/coordinates";
+import { transformVector } from "../math/vector";
 
 
 export class Axes extends Graphics {

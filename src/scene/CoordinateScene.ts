@@ -2,11 +2,11 @@ import { Container } from "pixi.js";
 import { Grid } from "../components/Grid";
 import { Axes } from "../components/Axes";
 import {
-    transformVector,
     type Matrix,
-    type Vector as WorldVector,
 } from "../math/matrix";
 import { Vector } from "../components/Vector";
+import { type Vector as WorldVector } from "../components/Vector"
+import { transformVector } from "../math/vector";
 
 export class CoordinateScene extends Container {
     private grid = new Grid();

@@ -1,7 +1,8 @@
 import { Graphics } from "pixi.js";
 import { UNIT } from "../config";
-import { Matrix, transformVector } from "../math/matrix";
+import { Matrix } from "../math/matrix";
 import { mathToScreen } from "../math/coordinates";
+import { transformVector } from "../math/vector";
 
 export class Grid extends Graphics {
     draw(width: number, height: number, matrix: Matrix) {
